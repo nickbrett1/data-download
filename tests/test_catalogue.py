@@ -355,7 +355,11 @@ def test_a_cold_stale_or_undescribed_cache_never_refuses():
 
 
 def test_submit_refuses_a_schema_the_catalogue_does_not_carry(client, settings):
-    _run(_put_catalogue(settings.db_path, _entry(GLBX_ANSWER)))
+    # `_fresh`, not `_entry(GLBX_ANSWER)`: the refusal only fires on a current
+    # description, and a row pinned to a fixture date ages out of
+    # `STALE_AFTER_S` a week after it is written -- which is exactly how this
+    # pair went red on 2026-11-30 without any code changing.
+    _run(_put_catalogue(settings.db_path, _fresh()))
     body = dict(PLAN_BODY, params=dict(PLAN_BODY["params"], schema="mbo"))
 
     refused = client.post("/v1/requests", json=body, headers=auth())
@@ -369,7 +373,7 @@ def test_submit_refuses_a_schema_the_catalogue_does_not_carry(client, settings):
 
 
 def test_submit_refuses_a_window_before_the_data_starts(client, settings):
-    _run(_put_catalogue(settings.db_path, _entry(GLBX_ANSWER)))
+    _run(_put_catalogue(settings.db_path, _fresh()))
     body = dict(PLAN_BODY, params=dict(PLAN_BODY["params"], start="2009-01-01"))
 
     refused = client.post("/v1/requests", json=body, headers=auth())
